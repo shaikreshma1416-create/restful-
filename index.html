@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Weather Dashboard</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #4facfe, #00f2fe);
+        margin: 0;
+        padding: 0;
+        color: #fff;
+        text-align: center;
+    }
+
+    .container {
+        max-width: 500px;
+        margin: 60px auto;
+        padding: 20px;
+    }
+
+    h1 {
+        margin-bottom: 20px;
+    }
+
+    input {
+        width: 70%;
+        padding: 10px;
+        border: none;
+        border-radius: 5px;
+        outline: none;
+    }
+
+    button {
+        padding: 10px 15px;
+        border: none;
+        border-radius: 5px;
+        background: #0077ff;
+        color: white;
+        cursor: pointer;
+        margin-left: 5px;
+    }
+
+    button:hover {
+        background: #005fd1;
+    }
+
+    .card {
+        margin-top: 30px;
+        background: rgba(255,255,255,0.15);
+        padding: 20px;
+        border-radius: 10px;
+        backdrop-filter: blur(10px);
+    }
+
+    .error {
+        color: #ffdddd;
+        margin-top: 15px;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>🌦 Weather Dashboard</h1>
+
+    <input type="text" id="cityInput" placeholder="Enter city name..." />
+    <button onclick="getWeather()">Search</button>
+
+    <div id="error" class="error"></div>
+
+    <div id="weatherCard" class="card" style="display:none;">
+        <h2 id="cityName"></h2>
+        <p id="temp"></p>
+        <p id="wind"></p>
+        <p id="humidity"></p>
+        <p id="condition"></p>
+    </div>
+</div>
+
+<script>
+const geoAPI = "https://geocoding-api.open-meteo.com/v1/search?name=";
+const weatherAPI = "https://api.open-meteo.com/v1/forecast";
+
+async function getWeather() {
+    const city = document.getElementById("cityInput").value.trim();
+    const errorBox = document.getElementById("error");
+    const card = document.getElementById("weatherCard");
+
+    errorBox.textContent = "";
+    card.style.display = "none";
+
+    if (!city) {
+        errorBox.textContent = "Please enter a city name.";
+        return;
+    }
+
+    try {
+        // 1. Get coordinates from city name
+        const geoRes = await fetch(geoAPI + encodeURIComponent(city));
+        if (!geoRes.ok) throw new Error("Geocoding request failed");
+
+        const geoData = await geoRes.json();
+
+        if (!geoData.results || geoData.results.length === 0) {
+            throw new Error("City not found");
+        }
+
+        const { latitude, longitude, name, country } = geoData.results[0];
+
+        // 2. Fetch weather data
+        const weatherRes = await fetch(
+            `${weatherAPI}?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,wind_speed_10m,relative_humidity_2m,weather_code`
+        );
+
+        if (!weatherRes.ok) throw new Error("Weather API failed");
+
+        const weatherData = await weatherRes.json();
+
+        const current = weatherData.current;
+
+        // 3. Render UI
+        document.getElementById("cityName").textContent = `${name}, ${country}`;
+        document.getElementById("temp").textContent =
+            `🌡 Temperature: ${current.temperature_2m}°C`;
+
+        document.getElementById("wind").textContent =
+            `💨 Wind Speed: ${current.wind_speed_10m} km/h`;
+
+        document.getElementById("humidity").textContent =
+            `💧 Humidity: ${current.relative_humidity_2m}%`;
+
+        document.getElementById("condition").textContent =
+            `🌤 Weather Code: ${current.weather_code}`;
+
+        card.style.display = "block";
+
+    } catch (err) {
+        errorBox.textContent = err.message || "Something went wrong";
+        console.error(err);
+    }
+}
+</script>
+
+</body>
+</html>
